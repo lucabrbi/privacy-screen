@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/img/icon.png" width="104" alt="">
+<img src="https://lucabrbi.github.io/privacy-screen/img/icon.png" width="104" alt="">
 
 # Privacy Screen
 
@@ -10,7 +10,7 @@
 
 </div>
 
-![A laptop whose screen is half readable and half covered in noise. Title: Privacy Screen.](docs/img/poster-hero.jpg)
+![A laptop whose screen is half readable and half covered in noise. Title: Privacy Screen.](https://lucabrbi.github.io/privacy-screen/img/poster-hero.jpg)
 
 A small, native Mac app that lives in the menu bar. It lays a transparent layer over every connected display and offers two
 effects that make the screen somewhat harder to read or to capture. You can use either one, or both together.
@@ -48,18 +48,18 @@ Metal, and uses nothing but Apple’s own frameworks.
 
 | | |
 | --- | --- |
-| ![Three squares: noise, the opposite noise, and readable numbers. Every refresh is noise. The next one cancels it.](docs/img/poster-flicker.jpg) | ![Letters twelve times enlarged with a checkerboard of gray cells over them.](docs/img/poster-dither.jpg) |
+| ![Three squares: noise, the opposite noise, and readable numbers. Every refresh is noise. The next one cancels it.](https://lucabrbi.github.io/privacy-screen/img/poster-flicker.jpg) | ![Letters twelve times enlarged with a checkerboard of gray cells over them.](https://lucabrbi.github.io/privacy-screen/img/poster-dither.jpg) |
 | **Flicker.** Two refreshes in a row, and what your eyes make of them. | **Dither.** The real cells, two pixels wide, over real letters. |
-| ![The panel in light and dark. Two effects. One panel.](docs/img/poster-panel.jpg) | ![The list of apps for an effect. Only where you need it.](docs/img/poster-apps.jpg) |
+| ![The panel in light and dark. Two effects. One panel.](https://lucabrbi.github.io/privacy-screen/img/poster-panel.jpg) | ![The list of apps for an effect. Only where you need it.](https://lucabrbi.github.io/privacy-screen/img/poster-apps.jpg) |
 | **The panel.** It opens from the menu bar. | **App lists.** Each effect can have its own. |
-| ![The warning that appears before flicker starts. It asks before it flashes.](docs/img/poster-safety.jpg) | ![Four keys: control, option, command and P. Everything off. At once.](docs/img/poster-keys.jpg) |
+| ![The warning that appears before flicker starts. It asks before it flashes.](https://lucabrbi.github.io/privacy-screen/img/poster-safety.jpg) | ![Four keys: control, option, command and P. Everything off. At once.](https://lucabrbi.github.io/privacy-screen/img/poster-keys.jpg) |
 | **The question.** Flicker never starts without it. | **The shortcut.** ⌃⌥⌘P, in every app. |
-| ![Rules from the source code that deny the network and the disk. It locks itself out.](docs/img/poster-lock.jpg) | ![A laptop seen from far to the side. The screen is still readable.](docs/img/poster-side.jpg) |
+| ![Rules from the source code that deny the network and the disk. It locks itself out.](https://lucabrbi.github.io/privacy-screen/img/poster-lock.jpg) | ![A laptop seen from far to the side. The screen is still readable.](https://lucabrbi.github.io/privacy-screen/img/poster-side.jpg) |
 | **The lock.** No network, no disk, enforced by macOS. | **The limit.** From the side, it still reads. |
 
 ## What it cannot do
 
-![From the side, it still reads. No app can narrow a viewing angle.](docs/img/poster-side.jpg)
+![From the side, it still reads. No app can narrow a viewing angle.](https://lucabrbi.github.io/privacy-screen/img/poster-side.jpg)
 
 Read this before you rely on it.
 
@@ -248,7 +248,7 @@ away 80% of the characters could still be read:
 
 ## Flicker
 
-![Every refresh is noise. The next one cancels it.](docs/img/poster-flicker.jpg)
+![Every refresh is noise. The next one cancels it.](https://lucabrbi.github.io/privacy-screen/img/poster-flicker.jpg)
 
 **What it does.** Every spot on the screen is pushed toward white in one refresh and toward black in the next, in a random
 pattern. Averaged over the two, the pattern cancels and the picture stays, with less contrast. That costs you a lot: by
@@ -300,7 +300,7 @@ Dither has none of these limits.
 
 ## Safety
 
-![It asks before it flashes. The warning that appears before flicker starts.](docs/img/poster-safety.jpg)
+![It asks before it flashes. The warning that appears before flicker starts.](https://lucabrbi.github.io/privacy-screen/img/poster-safety.jpg)
 
 * **Seizures.** The alternation is 60 Hz or faster, and can drop to about 50 Hz while the Mac is busy. That is
   above the rates that usually trigger photosensitive seizures, but some people can react even at 60 Hz. If you or anyone who can see your screen has had a seizure or is sensitive to flashing light, do not use Flicker.
@@ -372,7 +372,7 @@ panel types are gone as well.
   memory.
 * It only draws on top. It never reads what is on your screen.
 
-![It locks itself out. Rules that deny the network, files, camera, microphone and other programs.](docs/img/poster-lock.jpg)
+![It locks itself out. Rules that deny the network, files, camera, microphone and other programs.](https://lucabrbi.github.io/privacy-screen/img/poster-lock.jpg)
 
 **How that is enforced**
 
