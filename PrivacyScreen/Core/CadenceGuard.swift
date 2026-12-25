@@ -106,7 +106,7 @@ struct FrameTally: Equatable, Sendable {
 ///
 /// A missed refresh holds one noise frame on screen for longer. A few go unnoticed, but many of them turn the
 /// alternation into slow, visible flicker, which is tiring and no longer hides anything well. It also pauses flicker when
-/// noise had to be left out for longer than a moment, because the panel would otherwise claim an effect that is not there.
+/// noise has to be left out for longer, because the panel would otherwise claim an effect that is not there.
 ///
 /// How to use it: call `start` whenever flicker begins to show on the display. Call `check` about once a second while
 /// flicker should be showing, and also while it is paused, or it can never resume.
@@ -197,8 +197,11 @@ struct CadenceGuard: Equatable, Sendable {
 
     private mutating func judge(drawn: Int, missed: Int, withoutNoise: Int, now: TimeInterval) {
         let refreshes = Double(drawn + missed)
-        let isUnsteady = Double(missed) / refreshes > Tuning.cadenceMissedShare
-        let lacksNoise = Double(withoutNoise) > Double(drawn) * Tuning.cadenceNoiselessShare
+        let missedShare = Double(missed) / refreshes
+        let isUnsteady = missedShare > Tuning.cadenceMissedShare
+        // Without noise but steady again means that the noise is about to come back. A pause would only hold it up.
+        let lacksNoise = missedShare > Tuning.noiseRecoveryMissedShare
+            && Double(withoutNoise) > Double(drawn) * Tuning.cadenceNoiselessShare
         guard isUnsteady || lacksNoise else {
             badChecksInARow = 0
             return

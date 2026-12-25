@@ -87,8 +87,10 @@ enum Tuning {
     /// while its noise is still considered safe. An ordinary busy Mac misses about 10%, and that has to be tolerated.
     static let cadenceMissedShare = noiseMissedShare
 
-    /// One bad check can be a passing hiccup. Two in a row is a pattern.
-    static let cadenceBadChecks = 2
+    /// So many bad checks in a row, about as many seconds, pause flicker. There is no hurry: `FrameTally` has left out the
+    /// noise long before, and brings it back sooner than a pause would. This is for trouble that lasts, so that the panel does
+    /// not go on claiming an effect that is not there.
+    static let cadenceBadChecks = 5
 
     /// Seconds without a new frame that count as a stall: one noise frame is frozen on screen.
     static let cadenceStall: TimeInterval = 0.5
@@ -104,8 +106,7 @@ enum Tuning {
     /// Pauses longer ago than this, in seconds, no longer make the wait longer.
     static let cadencePauseWindow: TimeInterval = 120
 
-    /// The share of frames without noise that makes a check a bad one. Leaving noise out once takes a second, which can
-    /// fill half of two checks but never more. So two bad checks mean that it lasted.
+    /// The share of frames without noise that makes a check a bad one, if refreshes are still being missed as well.
     static let cadenceNoiselessShare = 0.5
 
     // MARK: Leaving out noise at once

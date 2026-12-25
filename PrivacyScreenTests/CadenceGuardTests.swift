@@ -28,10 +28,11 @@ final class CadenceGuardTests: XCTestCase {
 
     // MARK: Missed refreshes
 
-    func testMoreThanFifteenPercentMissedTwiceInARowPauses() {
+    func testMoreThanFifteenPercentMissedForFiveChecksPauses() {
+        XCTAssertEqual(Tuning.cadenceBadChecks, 5)
         var display = FlickeringDisplay.pastTheGracePeriod()
-        XCTAssertEqual(display.poll(drawn: 849, missed: 151), .running)
-        XCTAssertEqual(display.poll(drawn: 849, missed: 151), .paused(hz: 102))
+        display.missTooMuch(drawn: 849, missed: 151)
+        XCTAssertEqual(display.watchdog.state, .paused(hz: 102))
     }
 
     func testOneBadCheckBetweenGoodOnesIsForgiven() {
@@ -44,12 +45,12 @@ final class CadenceGuardTests: XCTestCase {
 
     func testPauseReportsTheRateThatWasReallyReached() {
         var halved = FlickeringDisplay.pastTheGracePeriod(refreshHz: 120)
-        halved.poll(drawn: 60, missed: 60)
-        XCTAssertEqual(halved.poll(drawn: 60, missed: 60), .paused(hz: 60))
+        halved.missTooMuch()
+        XCTAssertEqual(halved.watchdog.state, .paused(hz: 60))
 
         var busy = FlickeringDisplay.pastTheGracePeriod(refreshHz: 144)
-        busy.poll(drawn: 108, missed: 36)
-        XCTAssertEqual(busy.poll(drawn: 108, missed: 36), .paused(hz: 108))
+        busy.missTooMuch(drawn: 108, missed: 36)
+        XCTAssertEqual(busy.watchdog.state, .paused(hz: 108))
     }
 
     // MARK: Frames without noise
@@ -65,10 +66,22 @@ final class CadenceGuardTests: XCTestCase {
         }
     }
 
-    func testNoiseThatStaysAwayPausesEvenIfFewRefreshesAreMissed() {
+    /// Seen on a real Mac: flicker was paused with the words "about 120 a second got through".
+    func testASteadyDisplayIsNotPausedWhileItsNoiseIsOnItsWayBack() {
         var display = FlickeringDisplay.pastTheGracePeriod()
-        XCTAssertEqual(display.poll(drawn: 117, missed: 3, withoutNoise: 117), .running)
-        XCTAssertEqual(display.poll(drawn: 117, missed: 3, withoutNoise: 61), .paused(hz: 117))
+        for _ in 1...5 {
+            for drawn in [120, 117, 114, 106] {
+                XCTAssertEqual(display.poll(drawn: drawn, missed: 120 - drawn, withoutNoise: drawn), .running)
+            }
+        }
+    }
+
+    func testNoiseThatStaysAwayPausesWhileRefreshesAreStillMissed() {
+        var display = FlickeringDisplay.pastTheGracePeriod()
+        for _ in 1..<Tuning.cadenceBadChecks {
+            XCTAssertEqual(display.poll(drawn: 104, missed: 16, withoutNoise: 104), .running)
+        }
+        XCTAssertEqual(display.poll(drawn: 104, missed: 16, withoutNoise: 53), .paused(hz: 104))
     }
 
     // MARK: Stalls
@@ -94,8 +107,8 @@ final class CadenceGuardTests: XCTestCase {
         XCTAssertEqual(display.poll(after: 0.4375, drawn: 10, missed: 50), .running)
         // This check is the first one that counts. Part of what it covers was still within the grace period.
         XCTAssertEqual(display.poll(after: 1, drawn: 60, missed: 60), .running)
-        XCTAssertEqual(display.poll(drawn: 60, missed: 60), .running, "The first bad check")
-        XCTAssertEqual(display.poll(drawn: 60, missed: 60), .paused(hz: 60), "The second one")
+        display.missTooMuch()
+        XCTAssertEqual(display.watchdog.state, .paused(hz: 60))
     }
 
     func testTheGracePeriodEndsAfterExactlyOneAndAHalfSeconds() {
@@ -152,8 +165,8 @@ final class CadenceGuardTests: XCTestCase {
 
         XCTAssertEqual(display.poll(drawn: 10, missed: 110), .running, "Within the new grace period")
         XCTAssertEqual(display.poll(drawn: 10, missed: 110), .running, "Only the starting point for the next check")
-        XCTAssertEqual(display.poll(drawn: 60, missed: 60), .running, "The first bad check since the retry")
-        XCTAssertEqual(display.poll(drawn: 60, missed: 60), .paused(hz: 60))
+        display.missTooMuch()
+        XCTAssertEqual(display.watchdog.state, .paused(hz: 60))
     }
 
     func testStartingWhilePausedDoesNotSkipTheWait() {
@@ -202,8 +215,8 @@ final class CadenceGuardTests: XCTestCase {
         display.restartRenderer()
         display.poll(drawn: 120)
         display.settle(callingStart: false)
-        display.poll(drawn: 60, missed: 60)
-        XCTAssertEqual(display.poll(drawn: 60, missed: 60), .paused(hz: 60))
+        display.missTooMuch()
+        XCTAssertEqual(display.watchdog.state, .paused(hz: 60))
     }
 
     // MARK: Uneven polling
@@ -214,14 +227,16 @@ final class CadenceGuardTests: XCTestCase {
 
         var struggling = FlickeringDisplay.pastTheGracePeriod()
         XCTAssertEqual(struggling.poll(after: 30, drawn: 1800, missed: 1800), .running)
-        XCTAssertEqual(struggling.poll(drawn: 60, missed: 60), .paused(hz: 60))
+        struggling.missTooMuch(afterBadChecks: 1)
+        XCTAssertEqual(struggling.watchdog.state, .paused(hz: 60))
     }
 
     func testASecondPollInTheSameInstantIsNotASecondCheck() {
         var display = FlickeringDisplay.pastTheGracePeriod()
         XCTAssertEqual(display.poll(drawn: 60, missed: 60), .running)
         XCTAssertEqual(display.poll(after: 0, drawn: 0), .running, "Nothing new to judge")
-        XCTAssertEqual(display.poll(drawn: 60, missed: 60), .paused(hz: 60), "And it does not break the row either")
+        display.missTooMuch(afterBadChecks: 1)
+        XCTAssertEqual(display.watchdog.state, .paused(hz: 60), "And it does not break the row either")
     }
 
     /// A renderer may report when its last frame is due to appear, which can be a moment from now.
@@ -229,7 +244,8 @@ final class CadenceGuardTests: XCTestCase {
         var display = FlickeringDisplay.pastTheGracePeriod()
         XCTAssertEqual(display.poll(drawn: 60, missed: 60, lastFrameDueIn: 0.03125), .running)
         XCTAssertEqual(display.poll(after: 0.515625, drawn: 0), .running, "Too early to call it a stall")
-        XCTAssertEqual(display.poll(drawn: 60, missed: 60), .paused(hz: 60))
+        display.missTooMuch(afterBadChecks: 1)
+        XCTAssertEqual(display.watchdog.state, .paused(hz: 60))
     }
 
     /// Moving a slider can cause a poll on every frame. A short hiccup then spans several polls.
@@ -250,7 +266,7 @@ final class CadenceGuardTests: XCTestCase {
             polls += 1
         }
         XCTAssertEqual(display.watchdog.state, .paused(hz: 60))
-        XCTAssertEqual(polls, 64, "Two checks of half a second each")
+        XCTAssertEqual(polls, 32 * Tuning.cadenceBadChecks, "Checks of half a second each")
     }
 
     // MARK: Sleep
@@ -282,8 +298,8 @@ final class CadenceGuardTests: XCTestCase {
         display.watchdog.reset()
         XCTAssertEqual(display.poll(drawn: 60, missed: 60), .running, "Counts as the start")
         display.settle(callingStart: false)
-        display.poll(drawn: 60, missed: 60)
-        XCTAssertEqual(display.poll(drawn: 60, missed: 60), .paused(hz: 60))
+        display.missTooMuch()
+        XCTAssertEqual(display.watchdog.state, .paused(hz: 60))
     }
 }
 
@@ -333,9 +349,12 @@ private struct FlickeringDisplay {
         poll(drawn: 120)
     }
 
-    mutating func missTooMuch() {
-        poll(drawn: 60, missed: 60)
-        poll(drawn: 60, missed: 60)
+    /// Misses refreshes exactly long enough for a pause, and checks that it does not come earlier.
+    mutating func missTooMuch(drawn: Int = 60, missed: Int = 60, afterBadChecks earlier: Int = 0) {
+        for _ in 1..<(Tuning.cadenceBadChecks - earlier) {
+            XCTAssertEqual(poll(drawn: drawn, missed: missed), .running, "Too early for a pause")
+        }
+        poll(drawn: drawn, missed: missed)
     }
 
     mutating func restartRenderer() {

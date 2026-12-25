@@ -171,11 +171,11 @@ If the app is running, quit it first: click its icon, then **Quit Privacy Screen
 Copy it to your Applications folder in Finder, or in Terminal, from the project folder:
 
 ```bash
-cp -R build/Build/Products/Release/PrivacyScreen.app /Applications/
-open /Applications/PrivacyScreen.app
+ditto build/Build/Products/Release/PrivacyScreen.app "/Applications/Privacy Screen.app"
+open "/Applications/Privacy Screen.app"
 ```
 
-To replace an older copy, quit the app first, then drag the new one into Applications in Finder and choose Replace.
+To replace an older copy, quit the app, move the old copy to the Trash, and do the same again.
 
 You can delete the `build` folder afterward.
 
@@ -335,7 +335,7 @@ macOS hides menu-bar icons when there is no room, for example next to the notch.
 Finder or with Spotlight. The same panel then appears in a window. In Terminal, if the app is in Applications:
 
 ```bash
-open /Applications/PrivacyScreen.app
+open "/Applications/Privacy Screen.app"
 ```
 
 * On macOS 26 and later, see whether the app is allowed in System Settings > Menu Bar.
@@ -414,6 +414,10 @@ pattern is left on average. That holds whatever the gamma of the display, and on
 **Frames are counted, never timed.** The app does not work out from a clock which half comes next. After a missed refresh that
 could show the same half several times in a row, and you would see a flash.
 
+**Every frame has an appointment.** The app tells macOS for which refresh a frame is meant. Without that, frames collided now
+and then: in a test on a MacBook Pro, only 85 to 115 of 120 refreshes a second got one. Once each frame had its time, 119 to
+120 did, except while another program kept the graphics chip very busy.
+
 **The glass has the last word.** Metal reports when each frame really reached the display. Three late frames in a row, or more
 than 15% missed over about a second, and the noise is left out from the next pair on. If that lasts, flicker pauses. It tries
 again after 3 seconds, then less often, and the noise returns only after a steady second.
@@ -430,7 +434,7 @@ The reasons for all numbers are next to them in [`Tuning.swift`](PrivacyScreen/C
 
 | Tested | How |
 | --- | --- |
-| Calculations, safety rules, settings, forbidden functions in the source | 140 automated tests |
+| Calculations, safety rules, settings, forbidden functions in the source | 141 automated tests |
 | The network and disk lock | 28 attempts to get around it, all refused |
 | The two halves of the noise cancel | On the graphics chip, pixel by pixel, in 8-bit color |
 | Displays that connect, disconnect, change speed or get stuck | With simulated displays |

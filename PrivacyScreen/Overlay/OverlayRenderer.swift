@@ -76,7 +76,7 @@ final class OverlayRenderer: NSObject {
 
         // The view's link follows its window from display to display. Only the main thread can make one, but the
         // callbacks come to the thread whose run loop it is added to.
-        let link = view.displayLink(target: self, selector: #selector(refresh))
+        let link = view.displayLink(target: self, selector: #selector(refresh(_:)))
         link.isPaused = true
         self.link = link
         thread.perform { link.add(to: .current, forMode: .common) }
@@ -226,9 +226,9 @@ final class OverlayRenderer: NSObject {
         RunLoop.current.add(timer, forMode: .common)
     }
 
-    @objc private func refresh() {
+    @objc private func refresh(_ link: CADisplayLink) {
         // A callback can already be on its way when the link is paused. Its noise would then stay on screen.
-        guard let link, !link.isPaused else { return }
+        guard !link.isPaused else { return }
         guard !skipsNextRefresh else {
             skipsNextRefresh = false
             return
@@ -238,7 +238,9 @@ final class OverlayRenderer: NSObject {
             currentPair = Pair(recipe: recipe, showsNoise: !frameLog.isTooSlowForNoise)
         }
         autoreleasepool {
-            let drew = draw(currentPair) { [frameLog, logRun] in frameLog.frameReachedGlass(at: $0, run: logRun) }
+            let drew = draw(currentPair, at: link.targetTimestamp) { [frameLog, logRun] in
+                frameLog.frameReachedGlass(at: $0, run: logRun)
+            }
             if drew { frameIndex &+= 1 }
             isPictureCurrent = drew
         }
@@ -246,7 +248,11 @@ final class OverlayRenderer: NSObject {
 
     /// Returns false if there was no frame to draw into. The screen then stays as it was. `whenPresented` gets the time when
     /// the frame reached the glass, or 0 if it never did, on one of Metal's threads.
-    private func draw(_ pair: Pair, whenPresented: ((TimeInterval) -> Void)?) -> Bool {
+    ///
+    /// Flicker has to say with `time` for which refresh its frame is meant. Without that, two frames now and then end up in
+    /// the same refresh and the next one gets none: in a test on a MacBook Pro, only 85 to 115 of 120 refreshes a second
+    /// then got a frame.
+    private func draw(_ pair: Pair, at time: CFTimeInterval? = nil, whenPresented: ((TimeInterval) -> Void)?) -> Bool {
         let size = pair.recipe.drawingSize(displaySize: displaySize)
         if layer.drawableSize != size { layer.drawableSize = size }
 
@@ -276,7 +282,7 @@ final class OverlayRenderer: NSObject {
         encoder.endEncoding()
 
         if let whenPresented { drawable.addPresentedHandler { whenPresented($0.presentedTime) } }
-        commands.present(drawable)
+        if let time { commands.present(drawable, atTime: time) } else { commands.present(drawable) }
         commands.commit()
         return true
     }
